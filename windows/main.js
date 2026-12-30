@@ -42,7 +42,7 @@ const azioni = {
   },
   async ricorda(f) { if (f) controlla(f); await sostituisci(impostazioni(), JSON.stringify({ file: f || null })); },
   async leggi(f) { controlla(f); return fs.readFile(f, 'utf8'); },
-  async scrivi(f, testo) { controlla(f); try { await copiaDelGiorno(f); } catch (e) { console.error('copia del giorno:', e.message); } await sostituisci(f, testo); },
+  async scrivi(f, testo) { controlla(f); try { await copiaDelGiorno(f); } catch (e) { console.error('copia del giorno:', e.message); } await sostituisci(f, testo); session.defaultSession.flushStorageData(); },   // anche la copia interna va subito sul disco: Chromium la terrebbe in memoria per qualche secondo
   async apri() {
     const r = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow(), { filters: filtri, properties: ['openFile'], defaultPath: path.dirname(predefinito()) });
     if (r.canceled) return null; const f = r.filePaths[0]; return { ...dai(f), testo: await fs.readFile(f, 'utf8') };

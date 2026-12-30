@@ -28,7 +28,8 @@ jobs:
           "ELECTRON=$exe" >> $env:GITHUB_ENV
           Get-Process Moduli -ErrorAction SilentlyContinue | Stop-Process -Force
       - name: Prova il programma installato
-        run: node prova.mjs
+        shell: bash
+        run: for i in 1 2 3; do node prova.mjs || exit 1; done   # tre volte: alcuni guai capitano solo ogni tanto
         working-directory: windows
         env: { ELECTRON_INSTALLATO: 1, FOTO: schermata.png }
       - uses: actions/upload-artifact@v4
