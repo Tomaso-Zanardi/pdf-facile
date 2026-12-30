@@ -2,6 +2,8 @@
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict'; import { createRequire } from 'node:module';
 const qui = import.meta.dirname, electron = process.env.ELECTRON || createRequire(import.meta.url)('electron'), attendi = ms => new Promise(r => setTimeout(r, ms));
 const argomenti = process.env.ELECTRON_INSTALLATO ? [] : [qui]; if (process.platform === 'linux') argomenti.push('--ozone-platform=headless');
+// I processi di Chromium scrivono ancora per un attimo dopo la chiusura: si riprova.
+async function via(d) { for (let i = 0; ; i++) try { return fs.rmSync(d, { recursive: true, force: true }); } catch (e) { if (i > 50) throw e; await attendi(100); } }
 let ok = 0; const bene = t => { ok++; console.log('  ok  ' + t); };
 const vivi = new Set();
 function casa() { const c = fs.mkdtempSync(path.join(os.tmpdir(), 'moduli-win-')); return { c, dati: path.join(c, 'Moduli', 'moduli-dati.json'), copie: path.join(c, 'Moduli', 'copie') }; }
@@ -29,7 +31,7 @@ async function vita() {
   await a.js(nuovo('Primo')); await a.chiudi(); assert.equal(quanti(k.dati), 1); bene('modifica e chiusura immediata: è nel file');
   a = await avvia(k.c); await a.finche(`dati.dipendenti.length==1&&${stato}.startsWith("Tutto")`); assert.match(await a.js('document.querySelector("#tabella,table,main").innerText'), /Primo/); bene('riapertura: i dati ci sono'); if (process.env.FOTO) await a.foto(process.env.FOTO);
   for (let i = 0; i < 25; i++) await a.js(nuovo('n' + i)); await a.finche('!modificato&&!copiaInAttesa'); assert.equal(quanti(k.dati), 26); assert.equal(fs.readdirSync(k.copie).length, 1); bene('molte modifiche di fila, una copia al giorno');
-  await a.uccidi(); fs.rmSync(path.join(k.c, 'conf'), { recursive: true }); a = await avvia(k.c); await a.finche('dati.dipendenti.length==26'); bene('programma reinstallato: riprende i dati dal file');
+  await a.uccidi(); await via(path.join(k.c, 'conf')); a = await avvia(k.c); await a.finche('dati.dipendenti.length==26'); bene('programma reinstallato: riprende i dati dal file');
   const altro = leggi(k.dati); altro.dipendenti.pop(); const t = JSON.stringify(altro); fs.writeFileSync(k.dati, t); await a.js(nuovo('Dopo')); await a.finche('!!copiaFerma'); assert.equal(fs.readFileSync(k.dati, 'utf8'), t); assert.equal(await a.js('dati.dipendenti.length'), 27); bene('file cambiato da altri: non lo sovrascrive e avvisa'); await a.uccidi(); return k.c;
 }
 async function guai() {
@@ -39,5 +41,5 @@ async function guai() {
   fs.rmSync(k.dati); a = await avvia(k.c); await a.finche('document.querySelector("#avviso").textContent.includes("Non trovo più il file")'); await a.js(nuovo('Dopo')); await attendi(600); assert.ok(!fs.existsSync(k.dati)); bene('file sparito: avvisa e non riparte da vuoto in silenzio'); await a.uccidi(); return k.c;
 }
 const t0 = Date.now(), esiti = await Promise.allSettled([vita(), guai()]); for (const p of vivi) p.kill('SIGKILL');
-await attendi(300); for (const e of esiti) if (e.status === 'rejected') console.error('  NO  ' + (e.reason.stack || e.reason)); else fs.rmSync(e.value, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+await attendi(300); for (const e of esiti) if (e.status === 'rejected') console.error('  NO  ' + (e.reason.stack || e.reason)); else await via(e.value);
 const male = esiti.some(e => e.status === 'rejected'); console.log(`${ok} prove riuscite, ${male ? 'ALCUNE FALLITE' : 'nessuna fallita'}, ${((Date.now() - t0) / 1000).toFixed(1)} s`); process.exit(male ? 1 : 0);
