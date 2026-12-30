@@ -1,0 +1,26 @@
+{
+  "name": "pdf-facile",
+  "productName": "Moduli",
+  "version": "1.0.0",
+  "description": "Compila i moduli PDF con i dati dei dipendenti. Funziona senza internet.",
+  "author": "pdf-facile",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "programma": { "pagina": "Moduli.html", "cartella": "Moduli", "file": "moduli-dati.json", "tipo": "Dati di Moduli" },
+  "scripts": {
+    "copia": "node -e \"require('fs').copyFileSync('../Moduli.html','Moduli.html')\"",
+    "start": "npm run copia && electron .",
+    "prova": "npm run copia && node prova.mjs",
+    "windows": "npm run copia && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "it.pdffacile.app",
+    "files": ["main.js", "preload.js", "Moduli.html", "package.json"],
+    "electronLanguages": ["it", "en-US"],
+    "directories": { "output": "dist", "buildResources": "risorse" },
+    "win": { "icon": "risorse/icona.png", "artifactName": "${productName}-installa.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": "always", "deleteAppDataOnUninstall": false, "installerLanguages": ["it_IT"], "language": "1040" }
+  }
+}

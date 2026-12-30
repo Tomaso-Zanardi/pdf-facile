@@ -1,0 +1,36 @@
+name: Programma per Windows
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: windows
+      - run: npm run windows
+        working-directory: windows
+      - name: Installa in silenzio, come farebbe un utente
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath windows/dist/Moduli-installa.exe -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "installazione: codice $($p.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter Moduli.exe | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $exe) { throw 'programma non trovato' }
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))/Moduli.lnk")) { throw 'icona sul desktop non trovata' }
+          "ELECTRON=$exe" >> $env:GITHUB_ENV
+          Get-Process Moduli -ErrorAction SilentlyContinue | Stop-Process -Force
+      - name: Prova il programma installato
+        run: node prova.mjs
+        working-directory: windows
+        env: { ELECTRON_INSTALLATO: 1, FOTO: schermata.png }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: programma, path: "windows/dist/*-installa.exe\nwindows/schermata.png" }
